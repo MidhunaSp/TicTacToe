@@ -1,0 +1,103 @@
+# Hand-Gesture Tic-Tac-Toe ✋⭕❌
+
+Play Tic-Tac-Toe against an unbeatable AI using nothing but your
+index finger. Point at a cell and hold it there for a moment to place
+your mark — no mouse, no keyboard.
+
+Built with **Python, OpenCV, MediaPipe (Tasks API), and NumPy**.
+
+## How it works
+
+- You play **X**, the AI plays **O**.
+- Point your index finger at an empty cell and hold it there. A green
+  progress ring fills in around the cell — once it completes, your
+  mark is placed.
+- The AI responds automatically using a **minimax search with
+  alpha-beta pruning**, so on "hard" difficulty it never loses —
+  best you can do is force a draw.
+
+## Project Structure
+
+```
+tic_tac_toe/
+├── .gitignore
+├── requirements.txt
+├── README
+├── main.py             # entry point: camera loop, gesture-to-cell mapping, drawing
+├── game.py              # board state, move validation, win/draw detection
+├── ai.py                 # minimax AI opponent (easy / medium / hard)
+├── hand_detector.py      # MediaPipe Tasks API wrapper (HandLandmarker)
+└── hand_landmarker.task   # hand tracking model (auto-downloaded on first run)
+```
+
+## Setup
+
+```bash
+python -m venv venv
+venv\Scripts\activate        # Windows
+source venv/bin/activate     # macOS/Linux
+pip install -r requirements.txt
+```
+
+## Run
+
+```bash
+python main.py
+```
+
+The first time you run it, `hand_detector.py` will automatically
+download `hand_landmarker.task` (~7-8 MB) from Google's model server
+if it isn't already present in the project folder. You need an
+internet connection for that first run only.
+
+Options:
+
+```bash
+python main.py --camera 1               # use a different webcam
+python main.py --difficulty easy        # random-move AI (great for kids/testing gestures)
+python main.py --difficulty medium      # AI plays well but not perfectly
+```
+
+## Controls
+
+| Key | Action |
+|---|---|
+| `r` | Restart the game |
+| `1` / `2` / `3` | Set AI difficulty to easy / medium / hard |
+| `l` | Toggle hand landmark overlay |
+| `q` / `ESC` | Quit |
+
+## How the gesture detection works
+
+Unlike the earlier `mp.solutions.hands` API used in some MediaPipe
+tutorials, this project uses the newer **Tasks API**
+(`mediapipe.tasks.python.vision.HandLandmarker`), which is the
+actively maintained interface for hand tracking (`solutions` has been
+removed in recent MediaPipe releases). It loads its model from the
+`hand_landmarker.task` bundle rather than being built into the
+package, which is why that `.task` file sits in the project root.
+
+Cell selection uses **dwell timing**: hovering over a valid empty
+cell starts a timer; a full circular progress ring (0.8s by default)
+means the move commits. This avoids needing a pinch gesture for this
+game, since a single pointing finger is simpler and more natural for
+picking one of 9 big targets.
+
+## Tuning Tips
+
+- If moves fire too fast/slow, adjust `DWELL_TIME` in `main.py`.
+- If hand detection feels unreliable, adjust the confidence
+  thresholds in `HandDetector.__init__` (`hand_detector.py`).
+- Switch difficulty on the fly with `1`/`2`/`3` — "hard" is a good way
+  to demonstrate the gesture UI still feels responsive even against a
+  perfect opponent.
+
+## Known Limitations / Ideas for Improvement
+
+- Single-hand tracking only.
+- No two-player (human vs human) mode yet — could add it by having
+  both players take turns with dwell selection.
+- No score tracking across rounds — could persist a running
+  win/loss/draw tally in a small on-screen scoreboard.
+- Works best in good, even lighting since MediaPipe's tracking
+  accuracy depends on clear hand visibility.
